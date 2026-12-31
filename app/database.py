@@ -1,0 +1,21 @@
+import os
+from dotenv import load_dotenv
+from sqlalchemy import create_engine
+from sqlalchemy.orm import DeclarativeBase, sessionmaker
+
+load_dotenv()
+# engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)
+url = os.environ["DATABASE_URL"]
+if url.startswith(("postgres://", "postgresql://")):
+    url = "postgresql+psycopg2://" + url.split("://", 1)[1]
+engine = create_engine(url, pool_pre_ping=True)
+SessionLocal = sessionmaker(bind=engine, autoflush=False)
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+def get_db():
+    with SessionLocal() as db:
+        yield db
