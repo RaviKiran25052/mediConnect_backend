@@ -1,8 +1,10 @@
 import os
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
-from .. import assistant, schemas
+from .. import schemas
+from ..agent.graph import run
+from ..agent.guardrails import rate_limit
 from ..database import get_db
 
 router = APIRouter(prefix="/api", tags=["geocode & chat"])
@@ -32,9 +34,11 @@ async def reverse(lat: float = Query(ge=-90, le=90), lng: float = Query(ge=-180,
 
 
 @router.post("/chat")
-async def chat(body: schemas.Chat, db: Session = Depends(get_db)):
+async def chat(body: schemas.Chat, request: Request, db: Session = Depends(get_db)):
     async def locate(address: str):
         found = await geocode("search", {"q": f"{address}, Bengaluru"})
         return (float(found[0]["lat"]), float(found[0]["lon"])) if found else None
 
-    return await assistant.respond(db, body, locate)
+    forwarded = request.headers.get("x-forwarded-for", "")
+    rate_limit(forwarded.split(",")[0] or (request.client.host if request.client else "unknown"))
+    return await run(db, body, locate)

@@ -147,7 +147,7 @@ def option(label: str, send: str | None = None) -> dict:
     return {"label": label, "send": send or label}
 
 
-async def respond(db, body, locate) -> dict:
+async def respond(db, body, locate, use_llm: bool = True) -> dict:
     text = body.message.lower()
     ctx = body.context.model_dump()
     if EMERGENCY.search(text):
@@ -155,7 +155,7 @@ async def respond(db, body, locate) -> dict:
                 "to the nearest emergency department now.", "options": [], "context": {}}
 
     llm, source = {}, "rules"
-    if os.getenv("LLM_API_KEY"):
+    if use_llm and os.getenv("LLM_API_KEY"):
         try:
             llm, source = await ask_llm(body), "llm"
         except (httpx.HTTPError, KeyError, ValueError, TypeError) as error:

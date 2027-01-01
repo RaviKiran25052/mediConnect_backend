@@ -10,3 +10,6 @@ python-dotenv
 tzdata
 cloudinary
 python-multipart
+langgraph
+langchain-openai
+langchain-core>=1.0
